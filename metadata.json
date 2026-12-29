@@ -1,0 +1,6 @@
+{
+  "name": "Krom Zurus Billing & Estimation Suite",
+  "description": "Commercial print estimation, invoicing, book quotation, and customer receipt workspace for kromZURUS with live single-page A4 PDF preview and export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
