@@ -406,8 +406,8 @@ export default function App() {
       {/* Clean 3-Zone Top Header */}
       <header className="no-print flex h-14 shrink-0 items-center justify-between gap-4 sm:gap-8 border-b border-[#D5DCE4] bg-white px-4 sm:px-6 z-20">
         {/* Zone 1: Single text element wordmark */}
-        <div className="font-display text-lg font-extrabold tracking-tight text-[#17202A] whitespace-nowrap shrink-0">
-          <span className="font-medium text-[#0F4C81]">krom</span>ZURUS
+        <div className="font-display text-lg font-extrabold tracking-tight text-[#111111] whitespace-nowrap shrink-0">
+          krom<span className="text-[#C8322B]">ZURUS</span>
         </div>
 
         {/* Zone 2: Clean single-line mode links */}

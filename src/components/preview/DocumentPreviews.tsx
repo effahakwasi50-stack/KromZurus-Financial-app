@@ -13,33 +13,18 @@ import {
 import {
   A4_SHEET_STYLE,
   DOC_COLORS,
-  DocBanner,
+  DocFooterBanner,
   DocHeader,
-  DocNotesAndBanner,
+  DocNotesBlock,
+  DocSectionHeading,
   MONO_STYLE,
+  SERIF_FONT,
+  TABLE_HEADER_ROW_STYLE,
+  UnderlinedField,
 } from './DocChrome';
 
-function InfoGridRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ display: 'flex', fontSize: '10.5px', lineHeight: '1.45', marginBottom: '3px' }}>
-      <span
-        style={{
-          width: '104px',
-          flexShrink: 0,
-          fontWeight: 700,
-          color: DOC_COLORS.ink,
-        }}
-      >
-        {label}
-      </span>
-      <span style={{ color: DOC_COLORS.inkSoft, wordBreak: 'break-word' }}>
-        {value || '—'}
-      </span>
-    </div>
-  );
-}
-
-function JobDescriptionBox({
+/** Exact two-column Job Description layout with centered left serif label, vertical rule, and underlined rows */
+function JobDescriptionLines({
   items,
 }: {
   items: Array<{ label: string; value: string }>;
@@ -47,38 +32,68 @@ function JobDescriptionBox({
   return (
     <div
       style={{
-        border: `1.5px solid ${DOC_COLORS.border}`,
+        display: 'grid',
+        gridTemplateColumns: '170px 1fr',
+        alignItems: 'stretch',
         marginBottom: '12px',
       }}
     >
       <div
         style={{
-          backgroundColor: DOC_COLORS.surfaceAlt,
-          borderBottom: `1px solid ${DOC_COLORS.border}`,
-          padding: '4px 10px',
-          fontSize: '9.5px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          fontFamily: SERIF_FONT,
+          fontSize: '13.5px',
           fontWeight: 700,
-          letterSpacing: '0.1em',
-          color: DOC_COLORS.ink,
+          color: DOC_COLORS.black,
+          paddingRight: '12px',
         }}
       >
-        JOB DESCRIPTION
+        Job Description
       </div>
+
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '4px 18px',
-          padding: '8px 10px',
-          fontSize: '10.5px',
+          borderLeft: `1.3px solid ${DOC_COLORS.black}`,
+          paddingLeft: '14px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '3px',
         }}
       >
         {items.map((item) => (
-          <div key={item.label} style={{ display: 'flex', gap: '6px' }}>
-            <span style={{ fontWeight: 700, color: DOC_COLORS.ink, minWidth: '108px', flexShrink: 0 }}>
+          <div
+            key={item.label}
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              fontSize: '11.5px',
+              lineHeight: '1.35',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: SERIF_FONT,
+                width: '128px',
+                flexShrink: 0,
+                color: DOC_COLORS.black,
+              }}
+            >
               {item.label}:
             </span>
-            <span style={{ color: DOC_COLORS.inkSoft }}>{item.value || '—'}</span>
+            <span
+              style={{
+                flex: 1,
+                borderBottom: `1.1px solid ${DOC_COLORS.black}`,
+                paddingBottom: '1px',
+                paddingLeft: '3px',
+                minHeight: '15px',
+                color: DOC_COLORS.inkSoft,
+              }}
+            >
+              {item.value || ''}
+            </span>
           </div>
         ))}
       </div>
@@ -86,6 +101,328 @@ function JobDescriptionBox({
   );
 }
 
+/** Shared Customer & Doc Meta block with underlined serif fields */
+function CustomerMetaLines({
+  docNoLabel,
+  docNoValue,
+  dateValue,
+  customerLabel = 'Customer:',
+  customerName,
+  address,
+  tel,
+}: {
+  docNoLabel: string;
+  docNoValue: string;
+  dateValue: string;
+  customerLabel?: string;
+  customerName: string;
+  address: string;
+  tel: string;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '6px' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1.35fr 1fr',
+          columnGap: '48px',
+        }}
+      >
+        <UnderlinedField
+          label={docNoLabel}
+          value={docNoValue}
+          labelWidth="118px"
+          mono={true}
+        />
+        <UnderlinedField
+          label="Date:"
+          value={formatDisplayDate(dateValue)}
+          labelWidth="52px"
+        />
+      </div>
+      <UnderlinedField label={customerLabel} value={customerName} labelWidth="118px" />
+      <UnderlinedField label="Address:" value={address} labelWidth="118px" />
+      <UnderlinedField label="Tel:" value={tel} labelWidth="118px" />
+    </div>
+  );
+}
+
+/** Exact match to uploaded Kromzurus_Invoice_Template__1__ae68ec4a.pdf */
+export function InvoicePreview({ state }: { state: AppState }) {
+  const { branding, meta, customer, job, invoice } = state;
+  const totals = calcInvoiceTotals(
+    invoice.mainItems,
+    invoice.adjustments,
+    invoice.otherItems
+  );
+
+  const mainRowCount = Math.max(invoice.mainItems.length, 3);
+  const otherRowCount = Math.max(invoice.otherItems.length, 4);
+
+  return (
+    <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
+      <DocHeader branding={branding} jobNo={meta.jobNo} />
+
+      <CustomerMetaLines
+        docNoLabel="Invoice No.:"
+        docNoValue={meta.invoiceNo}
+        dateValue={meta.date}
+        customerName={customer.name}
+        address={customer.address}
+        tel={customer.tel}
+      />
+
+      <DocSectionHeading title="INVOICE" marginTop="10px" marginBottom="10px" />
+
+      <JobDescriptionLines
+        items={[
+          { label: 'Job Name', value: job.jobName },
+          { label: 'Size', value: job.size },
+          { label: 'Number of Pages', value: job.pages },
+          { label: 'Material', value: job.material },
+          { label: 'Colours', value: job.colours },
+          { label: 'Finishing', value: job.finishing },
+        ]}
+      />
+
+      {/* Main Line Items Table */}
+      <table
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          marginBottom: '10px',
+          fontSize: '11px',
+        }}
+      >
+        <thead>
+          <tr style={TABLE_HEADER_ROW_STYLE}>
+            <th style={{ padding: '4px 8px', width: '105px', textAlign: 'left', fontWeight: 700, fontSize: '10.5px' }}>
+              QUANTITY
+            </th>
+            <th style={{ padding: '4px 8px', textAlign: 'left', fontWeight: 700, fontSize: '10.5px' }}>
+              DESCRIPTION
+            </th>
+            <th style={{ padding: '4px 8px', width: '110px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
+              UNIT PRICE
+            </th>
+            <th style={{ padding: '4px 8px', width: '115px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
+              AMOUNT
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: mainRowCount }).map((_, idx) => {
+            const item = invoice.mainItems[idx];
+            return (
+              <tr key={item ? item.id : `empty-main-${idx}`} style={{ height: '23px' }}>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'left', fontSize: '11px' }}>
+                  {item ? item.quantity.toLocaleString('en-US') : ''}
+                </td>
+                <td style={{ padding: '3px 8px', color: DOC_COLORS.ink, fontSize: '11px' }}>
+                  {item ? item.description : ''}
+                </td>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'right', fontSize: '11px' }}>
+                  {item ? formatPlainNumber(item.unitPrice) : ''}
+                </td>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'right', fontSize: '11px', fontWeight: item ? 600 : 400 }}>
+                  {item ? formatPlainNumber(item.quantity * item.unitPrice) : ''}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {/* Thick black rule over right side + Discount / Transport / Other Add. / Payments / TOTAL */}
+      <div style={{ marginTop: '4px', marginBottom: '2px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '7px' }}>
+          <div style={{ width: '58%', height: '2.5px', backgroundColor: DOC_COLORS.black }} />
+        </div>
+
+        <div style={{ paddingLeft: '32%', paddingRight: '4px' }}>
+          {[
+            {
+              label: 'Discount %',
+              mid:
+                invoice.adjustments.discountPercent > 0
+                  ? `${invoice.adjustments.discountPercent}%`
+                  : '',
+              right:
+                totals.discountAmount > 0 ? `-${formatPlainNumber(totals.discountAmount)}` : '',
+            },
+            {
+              label: 'Transport',
+              mid: '',
+              right:
+                invoice.adjustments.transport > 0
+                  ? formatPlainNumber(invoice.adjustments.transport)
+                  : '',
+            },
+            {
+              label: 'Other Add.',
+              mid: '',
+              right:
+                invoice.adjustments.otherAdd > 0
+                  ? formatPlainNumber(invoice.adjustments.otherAdd)
+                  : '',
+            },
+            {
+              label: 'Payments',
+              mid: '',
+              right:
+                invoice.adjustments.payments > 0
+                  ? `-${formatPlainNumber(invoice.adjustments.payments)}`
+                  : '',
+            },
+          ].map((row) => (
+            <div
+              key={row.label}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '115px 96px 1fr',
+                alignItems: 'baseline',
+                marginBottom: '4px',
+                fontSize: '11.5px',
+              }}
+            >
+              <span style={{ fontWeight: 700, color: DOC_COLORS.black }}>{row.label}</span>
+              <span
+                style={{
+                  borderBottom: `1.1px solid ${DOC_COLORS.black}`,
+                  minHeight: '14px',
+                  textAlign: 'center',
+                  fontSize: '10.5px',
+                  ...MONO_STYLE,
+                }}
+              >
+                {row.mid}
+              </span>
+              <span style={{ ...MONO_STYLE, textAlign: 'right', fontSize: '11.5px', fontWeight: 500 }}>
+                {row.right}
+              </span>
+            </div>
+          ))}
+
+          {/* TOTAL row */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '115px 96px 1fr',
+              alignItems: 'baseline',
+              marginTop: '12px',
+              marginBottom: '5px',
+              fontSize: '12.5px',
+            }}
+          >
+            <span style={{ fontWeight: 800, color: DOC_COLORS.black }}>TOTAL</span>
+            <span />
+            <span style={{ ...MONO_STYLE, textAlign: 'right', fontWeight: 700 }}>
+              {formatGhc(totals.mainTotal)}
+            </span>
+          </div>
+        </div>
+
+        {/* Full-width bottom rule under TOTAL */}
+        <div style={{ height: '1.3px', backgroundColor: DOC_COLORS.black, marginBottom: '12px' }} />
+      </div>
+
+      {/* Iconic lavender NOTE + Comments block */}
+      <DocNotesBlock customComments={invoice.comments} includeEstimateDisclaimer={true} />
+
+      {/* OTHERS Section */}
+      <DocSectionHeading title="OTHERS" size="22px" marginTop="4px" marginBottom="8px" />
+
+      <table
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          fontSize: '11px',
+          marginBottom: 'auto',
+        }}
+      >
+        <thead>
+          <tr style={TABLE_HEADER_ROW_STYLE}>
+            <th style={{ padding: '4px 8px', width: '105px', textAlign: 'left', fontWeight: 700, fontSize: '10.5px' }}>
+              QUANTITY
+            </th>
+            <th style={{ padding: '4px 8px', textAlign: 'left', fontWeight: 700, fontSize: '10.5px' }}>
+              DESCRIPTION
+            </th>
+            <th style={{ padding: '4px 8px', width: '110px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
+              UNIT PRICE
+            </th>
+            <th style={{ padding: '4px 8px', width: '115px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
+              AMOUNT
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: otherRowCount }).map((_, idx) => {
+            const item = invoice.otherItems[idx];
+            return (
+              <tr key={item ? item.id : `empty-oth-${idx}`} style={{ height: '24px' }}>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'left' }}>
+                  {item ? item.quantity.toLocaleString('en-US') : ''}
+                </td>
+                <td style={{ padding: '3px 8px', color: DOC_COLORS.ink }}>
+                  {item ? item.description : ''}
+                </td>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'right' }}>
+                  {item ? formatPlainNumber(item.unitPrice) : ''}
+                </td>
+                <td style={{ ...MONO_STYLE, padding: '3px 8px', textAlign: 'right', fontWeight: item ? 600 : 400 }}>
+                  {item ? formatPlainNumber(item.quantity * item.unitPrice) : ''}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {/* Double-ruled GRAND TOTAL bar + Lavender footer */}
+      <div style={{ marginTop: '18px' }}>
+        <div
+          style={{
+            borderTop: `1.8px solid ${DOC_COLORS.black}`,
+            borderBottom: `1.3px solid ${DOC_COLORS.black}`,
+            padding: '6px 8px',
+            marginBottom: '16px',
+            display: 'grid',
+            gridTemplateColumns: '32% 1fr 160px',
+            alignItems: 'center',
+          }}
+        >
+          <span />
+          <span
+            style={{
+              fontWeight: 800,
+              fontSize: '13px',
+              letterSpacing: '0.02em',
+              color: DOC_COLORS.black,
+            }}
+          >
+            GRAND TOTAL
+          </span>
+          <span
+            style={{
+              ...MONO_STYLE,
+              textAlign: 'right',
+              fontWeight: 700,
+              fontSize: '13.5px',
+              color: DOC_COLORS.black,
+            }}
+          >
+            {formatGhc(totals.grandTotal)}
+          </span>
+        </div>
+
+        <DocFooterBanner />
+      </div>
+    </article>
+  );
+}
+
+/** Commercial Estimate (Costing Sheet) styled in exact harmony with the kromZURUS PDF template */
 export function EstimatePreview({
   state,
   showEmptyRows,
@@ -100,36 +437,22 @@ export function EstimatePreview({
     <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
       <DocHeader branding={branding} jobNo={meta.jobNo} />
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.35fr 1fr',
-          gap: '16px',
-          border: `1px solid ${DOC_COLORS.borderSoft}`,
-          padding: '9px 12px',
-          marginBottom: '10px',
-          backgroundColor: DOC_COLORS.surfaceAlt,
-        }}
-      >
-        <div>
-          <InfoGridRow label="Customer:" value={customer.name} />
-          <InfoGridRow label="Address:" value={customer.address} />
-          <InfoGridRow label="Tel:" value={customer.tel} />
-        </div>
-        <div>
-          <InfoGridRow label="Estimate No.:" value={meta.estimateNo} />
-          <InfoGridRow label="Date:" value={formatDisplayDate(meta.date)} />
-          <InfoGridRow label="Copies:" value={job.copies.toLocaleString('en-US')} />
-        </div>
-      </div>
+      <CustomerMetaLines
+        docNoLabel="Estimate No.:"
+        docNoValue={meta.estimateNo}
+        dateValue={meta.date}
+        customerName={customer.name}
+        address={customer.address}
+        tel={customer.tel}
+      />
 
-      <DocBanner title="COMMERCIAL ESTIMATE" />
+      <DocSectionHeading title="ESTIMATE" size="24px" marginTop="8px" marginBottom="8px" />
 
-      <JobDescriptionBox
+      <JobDescriptionLines
         items={[
           { label: 'Job Name', value: job.jobName },
           { label: 'Size', value: job.size },
-          { label: 'No. of Pages', value: job.pages },
+          { label: 'Number of Pages', value: job.pages },
           { label: 'Material', value: job.material },
           { label: 'Origination', value: job.origination },
           { label: 'Colours', value: job.colours },
@@ -142,26 +465,25 @@ export function EstimatePreview({
         style={{
           width: '100%',
           borderCollapse: 'collapse',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          marginBottom: '10px',
+          marginBottom: '8px',
           fontSize: '9.5px',
         }}
       >
         <thead>
-          <tr style={{ backgroundColor: DOC_COLORS.ink, color: DOC_COLORS.white }}>
-            <th style={{ textAlign: 'left', padding: '5px 8px', fontWeight: 700, borderRight: '1px solid #334155' }}>
+          <tr style={TABLE_HEADER_ROW_STYLE}>
+            <th style={{ textAlign: 'left', padding: '4px 6px', fontWeight: 700, fontSize: '9.5px' }}>
               DESCRIPTION
             </th>
-            <th style={{ textAlign: 'right', padding: '5px 8px', width: '72px', fontWeight: 700, borderRight: '1px solid #334155' }}>
+            <th style={{ textAlign: 'right', padding: '4px 6px', width: '68px', fontWeight: 700, fontSize: '9.5px', whiteSpace: 'nowrap' }}>
               QUANTITY
             </th>
-            <th style={{ textAlign: 'right', padding: '5px 8px', width: '112px', fontWeight: 700, borderRight: '1px solid #334155', whiteSpace: 'nowrap' }}>
+            <th style={{ textAlign: 'right', padding: '4px 6px', width: '106px', fontWeight: 700, fontSize: '9.5px', whiteSpace: 'nowrap' }}>
               UNIT PRICE (GH¢)
             </th>
-            <th style={{ textAlign: 'right', padding: '5px 8px', width: '104px', fontWeight: 700, borderRight: '1px solid #334155', whiteSpace: 'nowrap' }}>
+            <th style={{ textAlign: 'right', padding: '4px 6px', width: '100px', fontWeight: 700, fontSize: '9.5px', whiteSpace: 'nowrap' }}>
               AMOUNT (GH¢)
             </th>
-            <th style={{ textAlign: 'right', padding: '5px 8px', width: '74px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            <th style={{ textAlign: 'right', padding: '4px 6px', width: '74px', fontWeight: 700, fontSize: '9.5px', whiteSpace: 'nowrap' }}>
               X COPY
             </th>
           </tr>
@@ -177,19 +499,19 @@ export function EstimatePreview({
               <React.Fragment key={section.id}>
                 <tr
                   style={{
-                    backgroundColor: DOC_COLORS.brandLight,
-                    borderTop: `1px solid ${DOC_COLORS.border}`,
-                    borderBottom: `1px solid ${DOC_COLORS.borderSoft}`,
+                    backgroundColor: DOC_COLORS.lavenderSoft,
+                    borderTop: `1px solid ${DOC_COLORS.black}`,
+                    borderBottom: `1px solid ${DOC_COLORS.lineSoft}`,
                   }}
                 >
                   <td
                     colSpan={3}
                     style={{
-                      padding: '3.5px 8px',
+                      padding: '2.5px 6px',
                       fontWeight: 700,
                       fontSize: '9px',
-                      letterSpacing: '0.08em',
-                      color: DOC_COLORS.brand,
+                      letterSpacing: '0.06em',
+                      color: DOC_COLORS.black,
                     }}
                   >
                     {section.title}
@@ -198,10 +520,9 @@ export function EstimatePreview({
                     style={{
                       ...MONO_STYLE,
                       textAlign: 'right',
-                      padding: '3.5px 8px',
-                      fontWeight: 600,
+                      padding: '2.5px 6px',
+                      fontWeight: 700,
                       fontSize: '9px',
-                      color: DOC_COLORS.brand,
                     }}
                   >
                     {formatPlainNumber(secTotal.amount)}
@@ -210,17 +531,17 @@ export function EstimatePreview({
                     style={{
                       ...MONO_STYLE,
                       textAlign: 'right',
-                      padding: '3.5px 8px',
+                      padding: '2.5px 6px',
                       fontSize: '9px',
-                      color: DOC_COLORS.brand,
+                      color: DOC_COLORS.muted,
                     }}
                   >
                     {formatPlainNumber(secTotal.perCopy, 3)}
                   </td>
                 </tr>
                 {rowsToRender.length === 0 ? (
-                  <tr style={{ borderBottom: `1px solid #E2E8F0` }}>
-                    <td colSpan={5} style={{ padding: '3px 8px', fontSize: '9px', color: '#94A3B8', fontStyle: 'italic' }}>
+                  <tr>
+                    <td colSpan={5} style={{ padding: '2.5px 6px', fontSize: '8.75px', color: '#777777', fontStyle: 'italic' }}>
                       No active items in {section.title}
                     </td>
                   </tr>
@@ -228,20 +549,20 @@ export function EstimatePreview({
                   rowsToRender.map((row) => {
                     const calc = calcCostingRow(row, job.copies);
                     return (
-                      <tr key={row.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                        <td style={{ padding: '3.2px 8px', borderRight: '1px solid #E2E8F0', color: DOC_COLORS.ink }}>
+                      <tr key={row.id} style={{ borderBottom: '1px solid #EAEAEA' }}>
+                        <td style={{ padding: '2.5px 6px', color: DOC_COLORS.ink }}>
                           {row.description}
                         </td>
-                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '3.2px 8px', borderRight: '1px solid #E2E8F0' }}>
+                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '2.5px 6px' }}>
                           {formatPlainNumber(row.qty, Number.isInteger(row.qty) ? 0 : 2)}
                         </td>
-                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '3.2px 8px', borderRight: '1px solid #E2E8F0' }}>
+                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '2.5px 6px' }}>
                           {formatPlainNumber(row.unitPrice)}
                         </td>
-                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '3.2px 8px', borderRight: '1px solid #E2E8F0' }}>
+                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '2.5px 6px' }}>
                           {formatPlainNumber(calc.amount)}
                         </td>
-                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '3.2px 8px', color: DOC_COLORS.muted }}>
+                        <td style={{ ...MONO_STYLE, textAlign: 'right', padding: '2.5px 6px', color: DOC_COLORS.muted }}>
                           {formatPlainNumber(calc.perCopy, 3)}
                         </td>
                       </tr>
@@ -254,345 +575,48 @@ export function EstimatePreview({
         </tbody>
       </table>
 
-      {/* Totals */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '16px', marginBottom: '10px' }}>
+      {/* Estimate Totals matching template right-side rule */}
+      <div style={{ marginTop: '4px', marginBottom: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '6px' }}>
+          <div style={{ width: '54%', height: '2.2px', backgroundColor: DOC_COLORS.black }} />
+        </div>
+        <div style={{ paddingLeft: '46%', fontSize: '11px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+            <span style={{ fontWeight: 700 }}>Copies</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 600 }}>{job.copies.toLocaleString('en-US')}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+            <span style={{ fontWeight: 700 }}>Unit Cost (per Copy)</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 700 }}>{formatGhc(totals.unitCost)}</span>
+          </div>
+        </div>
         <div
           style={{
-            border: `1px solid ${DOC_COLORS.borderSoft}`,
-            padding: '7px 10px',
-            fontSize: '9.5px',
-          }}
-        >
-          <div style={{ fontWeight: 700, fontSize: '9px', letterSpacing: '0.08em', color: DOC_COLORS.ink, marginBottom: '3px' }}>
-            COMMENTS
-          </div>
-          <div style={{ color: DOC_COLORS.inkSoft, lineHeight: '1.45', whiteSpace: 'pre-wrap' }}>
-            {estimateComments || '—'}
-          </div>
-        </div>
-
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1.5px solid ${DOC_COLORS.border}`, fontSize: '10.5px' }}>
-          <tbody>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '6px 10px', fontWeight: 600, color: DOC_COLORS.inkSoft }}>
-                Total Copies
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '6px 10px', textAlign: 'right', fontWeight: 600 }}>
-                {job.copies.toLocaleString('en-US')}
-              </td>
-            </tr>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '6px 10px', fontWeight: 600, color: DOC_COLORS.inkSoft }}>
-                Unit Cost (per Copy)
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: DOC_COLORS.ink }}>
-                {formatGhc(totals.unitCost)}
-              </td>
-            </tr>
-            <tr style={{ backgroundColor: DOC_COLORS.brand, color: DOC_COLORS.white }}>
-              <td style={{ padding: '8px 10px', fontWeight: 700, letterSpacing: '0.04em', border: 'none' }}>
-                TOTAL ESTIMATE
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '8px 10px', textAlign: 'right', fontWeight: 700, fontSize: '12.5px', border: 'none' }}>
-                {formatGhc(totals.totalAmount)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <DocNotesAndBanner includeEstimateDisclaimer={true} />
-    </article>
-  );
-}
-
-export function InvoicePreview({ state }: { state: AppState }) {
-  const { branding, meta, customer, job, invoice } = state;
-  const totals = calcInvoiceTotals(
-    invoice.mainItems,
-    invoice.adjustments,
-    invoice.otherItems
-  );
-
-  // Pad table rows subtly so the invoice looks crisp & balanced on A4
-  const minMainRows = Math.max(invoice.mainItems.length, 4);
-  const minOtherRows = Math.max(invoice.otherItems.length, 2);
-
-  return (
-    <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
-      <DocHeader branding={branding} jobNo={meta.jobNo} />
-
-      {/* Right / Left Info Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.35fr 1fr',
-          gap: '18px',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          padding: '10px 12px',
-          marginBottom: '12px',
-          backgroundColor: DOC_COLORS.surfaceAlt,
-        }}
-      >
-        <div>
-          <InfoGridRow label="Customer:" value={customer.name} />
-          <InfoGridRow label="Address:" value={customer.address} />
-          <InfoGridRow label="Tel:" value={customer.tel} />
-        </div>
-        <div>
-          <InfoGridRow label="Invoice No.:" value={meta.invoiceNo} />
-          <InfoGridRow label="Date:" value={formatDisplayDate(meta.date)} />
-          <InfoGridRow label="Job No.:" value={meta.jobNo} />
-        </div>
-      </div>
-
-      <DocBanner title="INVOICE" />
-
-      <JobDescriptionBox
-        items={[
-          { label: 'Job Name', value: job.jobName },
-          { label: 'Size', value: job.size },
-          { label: 'No. of Pages', value: job.pages },
-          { label: 'Material', value: job.material },
-          { label: 'Colours', value: job.colours },
-          { label: 'Finishing', value: job.finishing },
-        ]}
-      />
-
-      {/* Main Line Items Table */}
-      <table
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          marginBottom: '10px',
-          fontSize: '10.5px',
-        }}
-      >
-        <thead>
-          <tr style={{ backgroundColor: DOC_COLORS.ink, color: DOC_COLORS.white }}>
-            <th style={{ padding: '6px 9px', width: '82px', textAlign: 'right', borderRight: '1px solid #334155', fontWeight: 700 }}>
-              QUANTITY
-            </th>
-            <th style={{ padding: '6px 9px', textAlign: 'left', borderRight: '1px solid #334155', fontWeight: 700 }}>
-              DESCRIPTION
-            </th>
-            <th style={{ padding: '6px 9px', width: '112px', textAlign: 'right', borderRight: '1px solid #334155', fontWeight: 700 }}>
-              UNIT PRICE
-            </th>
-            <th style={{ padding: '6px 9px', width: '122px', textAlign: 'right', fontWeight: 700 }}>
-              AMOUNT
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: minMainRows }).map((_, idx) => {
-            const item = invoice.mainItems[idx];
-            return (
-              <tr
-                key={item ? item.id : `empty-main-${idx}`}
-                style={{
-                  borderBottom: `1px solid ${DOC_COLORS.borderSoft}`,
-                  height: '28px',
-                }}
-              >
-                <td style={{ ...MONO_STYLE, padding: '6px 9px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                  {item ? item.quantity.toLocaleString('en-US') : ''}
-                </td>
-                <td style={{ padding: '6px 9px', borderRight: `1px solid ${DOC_COLORS.borderSoft}`, color: DOC_COLORS.ink }}>
-                  {item ? item.description : ''}
-                </td>
-                <td style={{ ...MONO_STYLE, padding: '6px 9px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                  {item ? formatPlainNumber(item.unitPrice) : ''}
-                </td>
-                <td style={{ ...MONO_STYLE, padding: '6px 9px', textAlign: 'right', fontWeight: item ? 600 : 400 }}>
-                  {item ? formatPlainNumber(item.quantity * item.unitPrice) : ''}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {/* Totals Breakdown + Comments */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.15fr 1fr',
-          gap: '16px',
-          marginBottom: '14px',
-        }}
-      >
-        <div
-          style={{
-            border: `1.5px solid ${DOC_COLORS.borderSoft}`,
-            padding: '8px 11px',
+            borderTop: `1.8px solid ${DOC_COLORS.black}`,
+            borderBottom: `1.3px solid ${DOC_COLORS.black}`,
+            padding: '5px 6px',
             display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <div style={{ fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', color: DOC_COLORS.ink, marginBottom: '4px' }}>
-            COMMENTS
-          </div>
-          <div style={{ fontSize: '10px', lineHeight: '1.5', color: DOC_COLORS.inkSoft, whiteSpace: 'pre-wrap' }}>
-            {invoice.comments || '—'}
-          </div>
-        </div>
-
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            fontSize: '10.5px',
-          }}
-        >
-          <tbody>
-            {[
-              {
-                label: 'Subtotal',
-                value: formatGhc(totals.mainSubtotal),
-              },
-              {
-                label: `Discount (${invoice.adjustments.discountPercent}%)`,
-                value: totals.discountAmount > 0 ? `-${formatGhc(totals.discountAmount)}` : formatGhc(0),
-              },
-              { label: 'Transport', value: formatGhc(invoice.adjustments.transport) },
-              { label: 'Other Add.', value: formatGhc(invoice.adjustments.otherAdd) },
-              {
-                label: 'Payments',
-                value:
-                  invoice.adjustments.payments > 0
-                    ? `-${formatGhc(invoice.adjustments.payments)}`
-                    : formatGhc(0),
-              },
-            ].map((row) => (
-              <tr key={row.label} style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                <td style={{ padding: '4.5px 10px', color: DOC_COLORS.inkSoft, fontWeight: 500 }}>
-                  {row.label}
-                </td>
-                <td style={{ ...MONO_STYLE, padding: '4.5px 10px', textAlign: 'right', fontWeight: 600 }}>
-                  {row.value}
-                </td>
-              </tr>
-            ))}
-            <tr style={{ backgroundColor: DOC_COLORS.brandLight }}>
-              <td style={{ padding: '6px 10px', fontWeight: 700, color: DOC_COLORS.ink }}>
-                TOTAL
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: DOC_COLORS.brand }}>
-                {formatGhc(totals.mainTotal)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* OTHERS Table */}
-      <div style={{ marginBottom: '12px' }}>
-        <div
-          style={{
-            backgroundColor: DOC_COLORS.surfaceAlt,
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            borderBottom: 'none',
-            padding: '4px 9px',
-            fontSize: '9.5px',
-            fontWeight: 700,
-            letterSpacing: '0.1em',
-            color: DOC_COLORS.ink,
-          }}
-        >
-          OTHERS
-        </div>
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            fontSize: '10.5px',
-          }}
-        >
-          <thead>
-            <tr style={{ backgroundColor: '#334155', color: DOC_COLORS.white }}>
-              <th style={{ padding: '5px 9px', width: '82px', textAlign: 'right', borderRight: '1px solid #475569', fontWeight: 700 }}>
-                QUANTITY
-              </th>
-              <th style={{ padding: '5px 9px', textAlign: 'left', borderRight: '1px solid #475569', fontWeight: 700 }}>
-                DESCRIPTION
-              </th>
-              <th style={{ padding: '5px 9px', width: '112px', textAlign: 'right', borderRight: '1px solid #475569', fontWeight: 700 }}>
-                UNIT PRICE
-              </th>
-              <th style={{ padding: '5px 9px', width: '122px', textAlign: 'right', fontWeight: 700 }}>
-                AMOUNT
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: minOtherRows }).map((_, idx) => {
-              const item = invoice.otherItems[idx];
-              return (
-                <tr
-                  key={item ? item.id : `empty-oth-${idx}`}
-                  style={{
-                    borderBottom: `1px solid ${DOC_COLORS.borderSoft}`,
-                    height: '26px',
-                  }}
-                >
-                  <td style={{ ...MONO_STYLE, padding: '5px 9px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                    {item ? item.quantity.toLocaleString('en-US') : ''}
-                  </td>
-                  <td style={{ padding: '5px 9px', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                    {item ? item.description : ''}
-                  </td>
-                  <td style={{ ...MONO_STYLE, padding: '5px 9px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                    {item ? formatPlainNumber(item.unitPrice) : ''}
-                  </td>
-                  <td style={{ ...MONO_STYLE, padding: '5px 9px', textAlign: 'right', fontWeight: item ? 600 : 400 }}>
-                    {item ? formatPlainNumber(item.quantity * item.unitPrice) : ''}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* GRAND TOTAL */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
-            minWidth: '300px',
-            backgroundColor: DOC_COLORS.brand,
-            color: DOC_COLORS.white,
-            padding: '9px 14px',
-            border: `1.5px solid ${DOC_COLORS.ink}`,
+            alignItems: 'center',
+            paddingLeft: '46%',
           }}
         >
-          <span
-            style={{
-              fontFamily: '"Bricolage Grotesque", sans-serif',
-              fontSize: '13px',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-            }}
-          >
-            GRAND TOTAL
-          </span>
-          <span style={{ ...MONO_STYLE, fontSize: '15px', fontWeight: 700 }}>
-            {formatGhc(totals.grandTotal)}
+          <span style={{ fontWeight: 800, fontSize: '12px' }}>TOTAL ESTIMATE</span>
+          <span style={{ ...MONO_STYLE, fontWeight: 700, fontSize: '13px' }}>
+            {formatGhc(totals.totalAmount)}
           </span>
         </div>
       </div>
 
-      <DocNotesAndBanner includeEstimateDisclaimer={true} />
+      <div style={{ marginTop: 'auto' }}>
+        <DocNotesBlock customComments={estimateComments} includeEstimateDisclaimer={true} />
+        <DocFooterBanner />
+      </div>
     </article>
   );
 }
 
+/** Book Quotation styled in exact harmony with the kromZURUS PDF template */
 export function BookQuotationPreview({ state }: { state: AppState }) {
   const { branding, meta, customer, job, book } = state;
   const calc = calcBookQuotation(book);
@@ -601,41 +625,25 @@ export function BookQuotationPreview({ state }: { state: AppState }) {
     <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
       <DocHeader branding={branding} jobNo={meta.jobNo} />
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.35fr 1fr',
-          gap: '18px',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          padding: '10px 12px',
-          marginBottom: '12px',
-          backgroundColor: DOC_COLORS.surfaceAlt,
-        }}
-      >
-        <div>
-          <InfoGridRow label="Customer:" value={customer.name} />
-          <InfoGridRow label="Address:" value={customer.address} />
-          <InfoGridRow label="Tel:" value={customer.tel} />
-        </div>
-        <div>
-          <InfoGridRow label="Quotation No.:" value={meta.quotationNo} />
-          <InfoGridRow label="Date:" value={formatDisplayDate(meta.date)} />
-          <InfoGridRow label="Book Size:" value={book.bookSize} />
-        </div>
-      </div>
+      <CustomerMetaLines
+        docNoLabel="Quotation No.:"
+        docNoValue={meta.quotationNo}
+        dateValue={meta.date}
+        customerName={customer.name}
+        address={customer.address}
+        tel={customer.tel}
+      />
 
-      <DocBanner title="QUOTATION" />
+      <DocSectionHeading title="QUOTATION" marginTop="10px" marginBottom="10px" />
 
-      <JobDescriptionBox
+      <JobDescriptionLines
         items={[
           { label: 'Job Name', value: job.jobName },
           { label: 'Book Size', value: book.bookSize },
-          { label: 'Total Pages', value: `${book.totalPages} Pages` },
+          { label: 'Number of Pages', value: `${book.totalPages} Pages` },
           { label: 'Material', value: job.material },
-          { label: 'Origination', value: job.origination },
           { label: 'Colours', value: job.colours },
           { label: 'Finishing', value: job.finishing },
-          { label: 'Copies', value: book.copies.toLocaleString('en-US') },
         ]}
       />
 
@@ -644,23 +652,22 @@ export function BookQuotationPreview({ state }: { state: AppState }) {
         style={{
           width: '100%',
           borderCollapse: 'collapse',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          marginBottom: '14px',
-          fontSize: '10.5px',
+          marginBottom: '12px',
+          fontSize: '11px',
         }}
       >
         <thead>
-          <tr style={{ backgroundColor: DOC_COLORS.ink, color: DOC_COLORS.white }}>
-            <th style={{ padding: '7px 10px', textAlign: 'left', borderRight: '1px solid #334155', fontWeight: 700 }}>
-              COSTING ITEM
+          <tr style={TABLE_HEADER_ROW_STYLE}>
+            <th style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 700, fontSize: '10.5px' }}>
+              DESCRIPTION
             </th>
-            <th style={{ padding: '7px 10px', width: '90px', textAlign: 'right', borderRight: '1px solid #334155', fontWeight: 700 }}>
+            <th style={{ padding: '5px 8px', width: '90px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
               QUANTITY
             </th>
-            <th style={{ padding: '7px 10px', width: '115px', textAlign: 'right', borderRight: '1px solid #334155', fontWeight: 700 }}>
+            <th style={{ padding: '5px 8px', width: '110px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
               RATE (GH¢)
             </th>
-            <th style={{ padding: '7px 10px', width: '125px', textAlign: 'right', fontWeight: 700 }}>
+            <th style={{ padding: '5px 8px', width: '120px', textAlign: 'right', fontWeight: 700, fontSize: '10.5px' }}>
               AMOUNT (GH¢)
             </th>
           </tr>
@@ -672,41 +679,37 @@ export function BookQuotationPreview({ state }: { state: AppState }) {
               <tr
                 key={row.key}
                 style={{
-                  borderBottom: `1px solid ${DOC_COLORS.borderSoft}`,
+                  borderBottom: '1px solid #E5E7EB',
                   backgroundColor:
                     row.key.startsWith('binding') && row.active
-                      ? DOC_COLORS.brandLight
-                      : DOC_COLORS.white,
-                  color: isInactiveBinding ? '#94A3B8' : DOC_COLORS.ink,
+                      ? DOC_COLORS.lavenderSoft
+                      : '#FFFFFF',
+                  color: isInactiveBinding ? '#9CA3AF' : DOC_COLORS.ink,
                 }}
               >
-                <td style={{ padding: '7px 10px', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                  {row.description}
-                </td>
-                <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
+                <td style={{ padding: '7px 8px' }}>{row.description}</td>
+                <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right' }}>
                   {row.qty.toLocaleString('en-US')}
                 </td>
-                <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
+                <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right' }}>
                   {formatPlainNumber(row.unitPrice)}
                 </td>
-                <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', fontWeight: row.amount > 0 ? 600 : 400 }}>
+                <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right', fontWeight: row.amount > 0 ? 600 : 400 }}>
                   {formatPlainNumber(row.amount)}
                 </td>
               </tr>
             );
           })}
           {book.extraRows.map((extra) => (
-            <tr key={extra.id} style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '7px 10px', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-                {extra.description || 'Additional Option'}
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
+            <tr key={extra.id} style={{ borderBottom: '1px solid #E5E7EB' }}>
+              <td style={{ padding: '7px 8px' }}>{extra.description || 'Additional Option'}</td>
+              <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right' }}>
                 {extra.quantity.toLocaleString('en-US')}
               </td>
-              <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
+              <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right' }}>
                 {formatPlainNumber(extra.unitPrice)}
               </td>
-              <td style={{ ...MONO_STYLE, padding: '7px 10px', textAlign: 'right', fontWeight: 600 }}>
+              <td style={{ ...MONO_STYLE, padding: '7px 8px', textAlign: 'right', fontWeight: 600 }}>
                 {formatPlainNumber(extra.quantity * extra.unitPrice)}
               </td>
             </tr>
@@ -714,87 +717,54 @@ export function BookQuotationPreview({ state }: { state: AppState }) {
         </tbody>
       </table>
 
-      {/* Summary & Comments */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.15fr 1fr',
-          gap: '16px',
-          marginBottom: '12px',
-        }}
-      >
-        <div style={{ border: `1.5px solid ${DOC_COLORS.borderSoft}`, padding: '9px 11px' }}>
-          <div style={{ fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', color: DOC_COLORS.ink, marginBottom: '4px' }}>
-            COMMENTS
+      {/* Totals right-aligned matching template */}
+      <div style={{ marginTop: '6px', marginBottom: '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+          <div style={{ width: '56%', height: '2.5px', backgroundColor: DOC_COLORS.black }} />
+        </div>
+
+        <div style={{ paddingLeft: '44%', paddingRight: '6px', fontSize: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+            <span style={{ fontWeight: 700 }}>Unit Cost (GH¢)</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 700 }}>{formatGhc(calc.unitCost)}</span>
           </div>
-          <div style={{ fontSize: '10px', lineHeight: '1.5', color: DOC_COLORS.inkSoft, whiteSpace: 'pre-wrap' }}>
-            {book.comments || '—'}
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+            <span style={{ fontWeight: 700 }}>Copies</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 600 }}>{book.copies.toLocaleString('en-US')}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: DOC_COLORS.muted, fontSize: '11px' }}>
+            <span>70% Deposit Required</span>
+            <span style={{ ...MONO_STYLE }}>{formatGhc(calc.totalQuotation * 0.7)}</span>
           </div>
         </div>
 
-        <table
+        <div
           style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            fontSize: '11px',
+            borderTop: `1.8px solid ${DOC_COLORS.black}`,
+            borderBottom: `1.3px solid ${DOC_COLORS.black}`,
+            padding: '7px 8px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingLeft: '44%',
           }}
         >
-          <tbody>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '7px 11px', fontWeight: 600, color: DOC_COLORS.inkSoft }}>
-                Unit Cost (per Book)
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '7px 11px', textAlign: 'right', fontWeight: 700, color: DOC_COLORS.ink }}>
-                {formatGhc(calc.unitCost)}
-              </td>
-            </tr>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '7px 11px', fontWeight: 600, color: DOC_COLORS.inkSoft }}>
-                Copies
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '7px 11px', textAlign: 'right', fontWeight: 600 }}>
-                {book.copies.toLocaleString('en-US')}
-              </td>
-            </tr>
-            <tr style={{ backgroundColor: DOC_COLORS.brand, color: DOC_COLORS.white }}>
-              <td style={{ padding: '9px 11px', fontWeight: 700, letterSpacing: '0.05em', border: 'none' }}>
-                TOTAL QUOTATION
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '9px 11px', textAlign: 'right', fontWeight: 700, fontSize: '13.5px', border: 'none' }}>
-                {formatGhc(calc.totalQuotation)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <span style={{ fontWeight: 800, fontSize: '13px' }}>TOTAL QUOTATION</span>
+          <span style={{ ...MONO_STYLE, fontWeight: 700, fontSize: '14px' }}>
+            {formatGhc(calc.totalQuotation)}
+          </span>
+        </div>
       </div>
 
-      {/* 70% Deposit quick reference */}
-      <div
-        style={{
-          border: `1px solid ${DOC_COLORS.borderSoft}`,
-          backgroundColor: DOC_COLORS.brandLight,
-          padding: '7px 12px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '10px',
-          marginBottom: '8px',
-        }}
-      >
-        <span style={{ color: DOC_COLORS.ink, fontWeight: 600 }}>
-          70% Required Deposit to Commence Production
-        </span>
-        <span style={{ ...MONO_STYLE, fontWeight: 700, color: DOC_COLORS.brand, fontSize: '11.5px' }}>
-          {formatGhc(calc.totalQuotation * 0.7)}
-        </span>
+      <div style={{ marginTop: 'auto' }}>
+        <DocNotesBlock customComments={book.comments} includeEstimateDisclaimer={true} />
+        <DocFooterBanner />
       </div>
-
-      <DocNotesAndBanner includeEstimateDisclaimer={true} />
     </article>
   );
 }
 
+/** Official Receipt styled in exact harmony with the kromZURUS PDF template */
 export function ReceiptPreview({ state }: { state: AppState }) {
   const { branding, meta, customer, receipt } = state;
   const calc = calcReceiptTotals(receipt);
@@ -803,73 +773,78 @@ export function ReceiptPreview({ state }: { state: AppState }) {
     <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
       <DocHeader branding={branding} jobNo={meta.jobNo} />
 
-      <DocBanner title="OFFICIAL RECEIPT" />
-
-      {/* Receipt Meta & Customer */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.35fr 1fr',
-          gap: '16px',
-          marginBottom: '18px',
-        }}
-      >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '6px' }}>
         <div
           style={{
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            padding: '11px 13px',
-            backgroundColor: DOC_COLORS.surfaceAlt,
+            display: 'grid',
+            gridTemplateColumns: '1.35fr 1fr',
+            columnGap: '42px',
           }}
         >
-          <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.1em', color: DOC_COLORS.brand, marginBottom: '6px' }}>
-            RECEIVED FROM
-          </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: DOC_COLORS.ink, marginBottom: '4px' }}>
-            {customer.name || '—'}
-          </div>
-          <div style={{ fontSize: '10.5px', color: DOC_COLORS.inkSoft, lineHeight: '1.5' }}>
-            <div><strong>Address:</strong> {customer.address || '—'}</div>
-            <div><strong>Tel:</strong> {customer.tel || '—'}</div>
-          </div>
+          <UnderlinedField
+            label="Receipt No.:"
+            value={meta.receiptNo}
+            labelWidth="118px"
+            mono={true}
+          />
+          <UnderlinedField
+            label="Date:"
+            value={formatDisplayDate(meta.date)}
+            labelWidth="52px"
+          />
         </div>
-
         <div
           style={{
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            padding: '11px 13px',
+            display: 'grid',
+            gridTemplateColumns: '1.35fr 1fr',
+            columnGap: '42px',
           }}
         >
-          <InfoGridRow label="Receipt No.:" value={meta.receiptNo} />
-          <InfoGridRow label="Date:" value={formatDisplayDate(meta.date)} />
-          <InfoGridRow label="Invoice Ref No.:" value={receipt.invoiceRefNo} />
-          <InfoGridRow label="Job No.:" value={meta.jobNo} />
+          <UnderlinedField
+            label="Invoice Ref:"
+            value={receipt.invoiceRefNo}
+            labelWidth="118px"
+            mono={true}
+          />
+          <UnderlinedField
+            label="Job No.:"
+            value={meta.jobNo}
+            labelWidth="68px"
+            mono={true}
+          />
         </div>
+        <UnderlinedField label="Received From:" value={customer.name} labelWidth="118px" />
+        <UnderlinedField label="Address:" value={customer.address} labelWidth="118px" />
+        <UnderlinedField label="Tel:" value={customer.tel} labelWidth="118px" />
       </div>
 
-      {/* Big Amount Paid Callout */}
+      <DocSectionHeading title="OFFICIAL RECEIPT" size="25px" marginTop="14px" marginBottom="14px" />
+
+      {/* Amount Paid + Amount in Words band matching template lavender accent */}
       <div
         style={{
-          border: `1.5px solid ${DOC_COLORS.brand}`,
-          backgroundColor: DOC_COLORS.brandLight,
-          padding: '14px 18px',
+          borderTop: `1.5px solid ${DOC_COLORS.black}`,
+          borderBottom: `1.5px solid ${DOC_COLORS.black}`,
+          backgroundColor: DOC_COLORS.lavenderSoft,
+          padding: '13px 14px',
           marginBottom: '18px',
-          display: 'flex',
+          display: 'grid',
+          gridTemplateColumns: '1fr 205px',
+          columnGap: '18px',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
         }}
       >
         <div>
-          <div style={{ fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.1em', color: DOC_COLORS.brand, marginBottom: '4px' }}>
-            SUM OF (IN WORDS)
+          <div style={{ fontFamily: SERIF_FONT, fontWeight: 700, fontSize: '11px', color: DOC_COLORS.black, marginBottom: '3px' }}>
+            Amount in Words:
           </div>
           <div
             style={{
-              fontSize: '12.5px',
-              fontWeight: 600,
+              fontSize: '13px',
               fontStyle: 'italic',
+              fontWeight: 600,
               color: DOC_COLORS.ink,
-              lineHeight: '1.45',
+              lineHeight: '1.4',
             }}
           >
             {calc.amountInWords}
@@ -877,122 +852,119 @@ export function ReceiptPreview({ state }: { state: AppState }) {
         </div>
         <div
           style={{
-            backgroundColor: DOC_COLORS.ink,
-            color: DOC_COLORS.white,
-            padding: '10px 16px',
-            flexShrink: 0,
+            borderLeft: `1.5px solid ${DOC_COLORS.black}`,
+            paddingLeft: '16px',
             textAlign: 'right',
           }}
         >
-          <div style={{ fontSize: '9px', letterSpacing: '0.1em', color: '#CBD5E1', marginBottom: '2px' }}>
+          <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.06em', color: DOC_COLORS.black, marginBottom: '2px' }}>
             AMOUNT PAID
           </div>
-          <div style={{ ...MONO_STYLE, fontSize: '19px', fontWeight: 700 }}>
+          <div style={{ ...MONO_STYLE, fontSize: '19px', fontWeight: 700, color: DOC_COLORS.black }}>
             {formatGhc(receipt.amountPaid)}
           </div>
         </div>
       </div>
 
-      {/* Payment Details Table */}
-      <table
+      {/* Payment Details */}
+      <div
         style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          border: `1.5px solid ${DOC_COLORS.border}`,
-          marginBottom: '20px',
-          fontSize: '11px',
+          display: 'grid',
+          gridTemplateColumns: '170px 1fr',
+          alignItems: 'stretch',
+          marginBottom: '22px',
         }}
       >
-        <thead>
-          <tr style={{ backgroundColor: DOC_COLORS.ink, color: DOC_COLORS.white }}>
-            <th colSpan={2} style={{ textAlign: 'left', padding: '7px 12px', fontSize: '10px', letterSpacing: '0.1em', fontWeight: 700 }}>
-              PAYMENT DETAILS
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-            <td style={{ padding: '9px 12px', width: '210px', fontWeight: 700, backgroundColor: DOC_COLORS.surfaceAlt, borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              Payment Method
-            </td>
-            <td style={{ padding: '9px 12px', color: DOC_COLORS.ink }}>
-              {receipt.paymentMethod}
-              {receipt.transactionRef ? `  (Ref: ${receipt.transactionRef})` : ''}
-            </td>
-          </tr>
-          <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-            <td style={{ padding: '9px 12px', fontWeight: 700, backgroundColor: DOC_COLORS.surfaceAlt, borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              Payment Type
-            </td>
-            <td style={{ padding: '9px 12px', color: DOC_COLORS.ink, fontWeight: 600 }}>
-              {receipt.paymentType}
-            </td>
-          </tr>
-          <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-            <td style={{ padding: '9px 12px', fontWeight: 700, backgroundColor: DOC_COLORS.surfaceAlt, borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              Being Payment For
-            </td>
-            <td style={{ padding: '9px 12px', color: DOC_COLORS.ink }}>
-              {receipt.beingPaymentFor || '—'}
-            </td>
-          </tr>
-          <tr>
-            <td style={{ padding: '9px 12px', fontWeight: 700, backgroundColor: DOC_COLORS.surfaceAlt, borderRight: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              Notes / Remarks
-            </td>
-            <td style={{ padding: '9px 12px', color: DOC_COLORS.inkSoft }}>
-              {receipt.notes || '—'}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      {/* Summary Box */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '26px' }}>
-        <table
+        <div
           style={{
-            width: '360px',
-            borderCollapse: 'collapse',
-            border: `1.5px solid ${DOC_COLORS.border}`,
-            fontSize: '11px',
+            display: 'flex',
+            alignItems: 'center',
+            fontFamily: SERIF_FONT,
+            fontSize: '13.5px',
+            fontWeight: 700,
+            color: DOC_COLORS.black,
+            paddingRight: '12px',
           }}
         >
-          <thead>
-            <tr style={{ backgroundColor: DOC_COLORS.surfaceAlt, borderBottom: `1.5px solid ${DOC_COLORS.border}` }}>
-              <th colSpan={2} style={{ textAlign: 'left', padding: '6px 12px', fontSize: '9.5px', letterSpacing: '0.1em', color: DOC_COLORS.ink }}>
-                ACCOUNT SUMMARY
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '7px 12px', color: DOC_COLORS.inkSoft }}>Total Invoice Amount</td>
-              <td style={{ ...MONO_STYLE, padding: '7px 12px', textAlign: 'right', fontWeight: 600 }}>
-                {formatGhc(receipt.totalInvoiceAmount)}
-              </td>
-            </tr>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}` }}>
-              <td style={{ padding: '7px 12px', color: DOC_COLORS.inkSoft }}>Previous Payments</td>
-              <td style={{ ...MONO_STYLE, padding: '7px 12px', textAlign: 'right', fontWeight: 600 }}>
-                {formatGhc(receipt.previousPayments)}
-              </td>
-            </tr>
-            <tr style={{ borderBottom: `1px solid ${DOC_COLORS.borderSoft}`, backgroundColor: DOC_COLORS.brandLight }}>
-              <td style={{ padding: '7px 12px', fontWeight: 700, color: DOC_COLORS.brand }}>Amount Paid Now</td>
-              <td style={{ ...MONO_STYLE, padding: '7px 12px', textAlign: 'right', fontWeight: 700, color: DOC_COLORS.brand }}>
-                {formatGhc(receipt.amountPaid)}
-              </td>
-            </tr>
-            <tr style={{ backgroundColor: DOC_COLORS.ink, color: DOC_COLORS.white }}>
-              <td style={{ padding: '9px 12px', fontWeight: 700, letterSpacing: '0.04em', border: 'none' }}>
-                Balance Remaining
-              </td>
-              <td style={{ ...MONO_STYLE, padding: '9px 12px', textAlign: 'right', fontWeight: 700, fontSize: '13px', border: 'none' }}>
-                {formatGhc(calc.balanceRemaining)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          Payment Details
+        </div>
+
+        <div
+          style={{
+            borderLeft: `1.3px solid ${DOC_COLORS.black}`,
+            paddingLeft: '14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          {[
+            {
+              label: 'Payment Method',
+              value: receipt.transactionRef
+                ? `${receipt.paymentMethod} (Ref: ${receipt.transactionRef})`
+                : receipt.paymentMethod,
+            },
+            { label: 'Payment Type', value: receipt.paymentType },
+            { label: 'Being Payment For', value: receipt.beingPaymentFor },
+            { label: 'Notes', value: receipt.notes },
+          ].map((row) => (
+            <div key={row.label} style={{ display: 'flex', alignItems: 'baseline', fontSize: '11.5px' }}>
+              <span style={{ fontFamily: SERIF_FONT, width: '142px', flexShrink: 0, color: DOC_COLORS.black }}>
+                {row.label}:
+              </span>
+              <span
+                style={{
+                  flex: 1,
+                  borderBottom: `1.1px solid ${DOC_COLORS.black}`,
+                  paddingBottom: '2px',
+                  paddingLeft: '3px',
+                  minHeight: '16px',
+                  color: DOC_COLORS.inkSoft,
+                }}
+              >
+                {row.value || ''}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Account Summary matching template right-side rule */}
+      <div style={{ marginTop: '6px', marginBottom: '22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+          <div style={{ width: '56%', height: '2.5px', backgroundColor: DOC_COLORS.black }} />
+        </div>
+        <div style={{ paddingLeft: '44%', paddingRight: '6px', fontSize: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <span style={{ fontWeight: 700 }}>Total Invoice Amount</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 600 }}>{formatGhc(receipt.totalInvoiceAmount)}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <span style={{ fontWeight: 700 }}>Previous Payments</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 600 }}>{formatGhc(receipt.previousPayments)}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+            <span style={{ fontWeight: 700 }}>Amount Paid Now</span>
+            <span style={{ ...MONO_STYLE, fontWeight: 700 }}>{formatGhc(receipt.amountPaid)}</span>
+          </div>
+        </div>
+        <div
+          style={{
+            borderTop: `1.8px solid ${DOC_COLORS.black}`,
+            borderBottom: `1.3px solid ${DOC_COLORS.black}`,
+            padding: '7px 8px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingLeft: '44%',
+          }}
+        >
+          <span style={{ fontWeight: 800, fontSize: '13px' }}>BALANCE REMAINING</span>
+          <span style={{ ...MONO_STYLE, fontWeight: 700, fontSize: '14px' }}>
+            {formatGhc(calc.balanceRemaining)}
+          </span>
+        </div>
       </div>
 
       {/* Signatures */}
@@ -1000,47 +972,47 @@ export function ReceiptPreview({ state }: { state: AppState }) {
         style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
-          gap: '48px',
+          gap: '56px',
           marginTop: 'auto',
           marginBottom: '26px',
-          paddingTop: '18px',
         }}
       >
         <div>
-          <div style={{ height: '58px', display: 'flex', alignItems: 'flex-end', paddingBottom: '4px' }} />
-          <div style={{ borderTop: `1.5px solid ${DOC_COLORS.ink}`, paddingTop: '6px' }}>
-            <div style={{ fontSize: '10.5px', fontWeight: 700, color: DOC_COLORS.ink }}>
+          <div style={{ height: '62px' }} />
+          <div style={{ borderTop: `1.3px solid ${DOC_COLORS.black}`, paddingTop: '5px' }}>
+            <div style={{ fontFamily: SERIF_FONT, fontWeight: 700, fontSize: '11.5px', color: DOC_COLORS.black }}>
               Customer Signature
             </div>
-            <div style={{ fontSize: '9.5px', color: DOC_COLORS.muted, marginTop: '1px' }}>
+            <div style={{ fontSize: '10px', color: DOC_COLORS.muted, marginTop: '1px' }}>
               {customer.name || 'Client Representative'}
             </div>
           </div>
         </div>
 
         <div>
-          <div style={{ height: '58px', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-start', paddingBottom: '4px' }}>
+          <div style={{ height: '62px', display: 'flex', alignItems: 'flex-end', paddingBottom: '4px' }}>
             {branding.signatureDataUrl ? (
               <img
                 src={branding.signatureDataUrl}
                 alt="Authorized signature"
                 referrerPolicy="no-referrer"
-                style={{ maxHeight: '54px', maxWidth: '190px', objectFit: 'contain' }}
+                style={{ maxHeight: '56px', maxWidth: '190px', objectFit: 'contain' }}
               />
             ) : null}
           </div>
-          <div style={{ borderTop: `1.5px solid ${DOC_COLORS.ink}`, paddingTop: '6px' }}>
-            <div style={{ fontSize: '10.5px', fontWeight: 700, color: DOC_COLORS.ink }}>
+          <div style={{ borderTop: `1.3px solid ${DOC_COLORS.black}`, paddingTop: '5px' }}>
+            <div style={{ fontFamily: SERIF_FONT, fontWeight: 700, fontSize: '11.5px', color: DOC_COLORS.black }}>
               Manager / Authorized Signature
             </div>
-            <div style={{ fontSize: '9.5px', color: DOC_COLORS.muted, marginTop: '1px' }}>
+            <div style={{ fontSize: '10px', color: DOC_COLORS.muted, marginTop: '1px' }}>
               {receipt.receivedBy || 'For: kromZURUS'}
             </div>
           </div>
         </div>
       </div>
 
-      <DocNotesAndBanner includeEstimateDisclaimer={false} />
+      <DocNotesBlock includeEstimateDisclaimer={false} />
+      <DocFooterBanner />
     </article>
   );
 }

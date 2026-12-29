@@ -1,242 +1,459 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import type { BrandingConfig } from '../../types/billing';
-import { FIXED_NOTES } from '../../utils/defaults';
 
 export const DOC_COLORS = {
-  ink: '#17202A',
-  inkSoft: '#334155',
-  muted: '#64748B',
-  brand: '#0F4C81',
-  brandLight: '#EEF4FA',
-  border: '#1E293B',
-  borderSoft: '#CBD5E1',
-  surfaceAlt: '#F8FAFC',
+  black: '#000000',
+  ink: '#111111',
+  inkSoft: '#222222',
+  muted: '#555555',
+  red: '#C8322B',
+  lavender: '#C99AF0',
+  lavenderSoft: '#F3E8FD',
+  lineSoft: '#D1D5DB',
   white: '#FFFFFF',
-  danger: '#9F1239',
 } as const;
 
-/** Geometric CMYK print-house registration mark used when no custom logo is uploaded */
-function DefaultKromMark() {
+export const SERIF_FONT = 'Georgia, "Times New Roman", Times, serif';
+export const SANS_FONT = '"Plus Jakarta Sans", Arial, Helvetica, sans-serif';
+export const MONO_FONT = '"IBM Plex Mono", ui-monospace, monospace';
+
+export const A4_SHEET_STYLE: React.CSSProperties = {
+  width: '794px',
+  minHeight: '1123px',
+  backgroundColor: '#FFFFFF',
+  color: '#000000',
+  padding: '28px 46px 26px 46px',
+  boxSizing: 'border-box',
+  display: 'flex',
+  flexDirection: 'column',
+  fontFamily: SANS_FONT,
+};
+
+export const MONO_STYLE: React.CSSProperties = {
+  fontFamily: MONO_FONT,
+  fontVariantNumeric: 'tabular-nums',
+};
+
+/** Authentic kr⊕mZURUS registration-crosshair wordmark matching the original PDF template */
+function KromZurusWordmark() {
   return (
-    <svg
-      width="42"
-      height="42"
-      viewBox="0 0 42 42"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'baseline',
+        lineHeight: 1,
+        userSelect: 'none',
+      }}
     >
-      <rect x="2" y="2" width="38" height="38" rx="4" fill="#17202A" />
-      <circle cx="21" cy="21" r="10.5" stroke="#FFFFFF" strokeWidth="1.5" />
-      <line x1="21" y1="6" x2="21" y2="36" stroke="#FFFFFF" strokeWidth="1.2" />
-      <line x1="6" y1="21" x2="36" y2="21" stroke="#FFFFFF" strokeWidth="1.2" />
-      <circle cx="21" cy="21" r="4" fill="#0F4C81" stroke="#FFFFFF" strokeWidth="1.2" />
-      <rect x="7" y="7" width="4" height="4" fill="#0EA5E9" />
-      <rect x="31" y="7" width="4" height="4" fill="#E11D48" />
-      <rect x="7" y="31" width="4" height="4" fill="#EAB308" />
-      <rect x="31" y="31" width="4" height="4" fill="#FFFFFF" />
-    </svg>
+      <span
+        style={{
+          fontFamily: '"Plus Jakarta Sans", Arial, sans-serif',
+          fontSize: '42px',
+          fontWeight: 800,
+          letterSpacing: '-0.04em',
+          color: DOC_COLORS.ink,
+        }}
+      >
+        kr
+      </span>
+
+      {/* Red registration crosshair target replacing the 'o' */}
+      <svg
+        width="38"
+        height="46"
+        viewBox="0 0 38 46"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        style={{
+          margin: '0 0px 0 0px',
+          transform: 'translateY(11px)',
+          flexShrink: 0,
+        }}
+      >
+        {/* Crosshair outer lines */}
+        <line x1="19" y1="1" x2="19" y2="45" stroke={DOC_COLORS.red} strokeWidth="1.5" />
+        <line x1="2" y1="23" x2="36" y2="23" stroke={DOC_COLORS.red} strokeWidth="1.5" />
+        {/* Circle */}
+        <circle cx="19" cy="23" r="10.5" stroke={DOC_COLORS.red} strokeWidth="2.1" fill="none" />
+      </svg>
+
+      <span
+        style={{
+          fontFamily: '"Plus Jakarta Sans", Arial, sans-serif',
+          fontSize: '42px',
+          fontWeight: 800,
+          letterSpacing: '-0.04em',
+          color: DOC_COLORS.ink,
+          marginRight: '2px',
+        }}
+      >
+        m
+      </span>
+
+      <span
+        style={{
+          position: 'relative',
+          display: 'inline-block',
+          fontFamily: '"Bricolage Grotesque", "Plus Jakarta Sans", Arial, sans-serif',
+          fontSize: '42px',
+          fontWeight: 800,
+          letterSpacing: '-0.025em',
+          color: DOC_COLORS.red,
+          paddingBottom: '2px',
+        }}
+      >
+        ZURUS
+        {/* Double thin underline directly under ZURUS */}
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '-2px',
+            right: '-2px',
+            bottom: '1px',
+            height: '2px',
+            backgroundColor: DOC_COLORS.red,
+          }}
+        />
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '-2px',
+            right: '-2px',
+            bottom: '-3px',
+            height: '1.2px',
+            backgroundColor: DOC_COLORS.black,
+          }}
+        />
+      </span>
+    </div>
   );
+}
+
+function useWebsiteQr(url: string): string | null {
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const target = url || 'https://kromzurus.netlify.app/';
+    QRCode.toDataURL(target, {
+      width: 160,
+      margin: 0,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF',
+      },
+      errorCorrectionLevel: 'M',
+    })
+      .then((res) => {
+        if (active) setDataUrl(res);
+      })
+      .catch(() => {
+        if (active) setDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  return dataUrl;
 }
 
 export function DocHeader({
   branding,
-  jobNo,
 }: {
   branding: BrandingConfig;
   jobNo?: string;
 }) {
+  const qrDataUrl = useWebsiteQr(branding.website);
+
   return (
-    <header
-      style={{
-        borderBottom: `2.5px solid ${DOC_COLORS.ink}`,
-        paddingBottom: '12px',
-        marginBottom: '14px',
-      }}
-    >
+    <header style={{ marginBottom: '22px' }}>
+      {/* Centered Wordmark + Top-Right QR Code */}
       <div
         style={{
+          position: 'relative',
+          minHeight: '88px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          paddingBottom: '14px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingRight: '18px',
+          }}
+        >
           {branding.logoDataUrl ? (
             <img
               src={branding.logoDataUrl}
               alt="kromZURUS logo"
               referrerPolicy="no-referrer"
               style={{
-                height: '46px',
-                maxWidth: '130px',
+                maxHeight: '68px',
+                maxWidth: '280px',
                 objectFit: 'contain',
               }}
             />
           ) : (
-            <DefaultKromMark />
+            <KromZurusWordmark />
           )}
-          <div>
-            <div
-              style={{
-                fontFamily: '"Bricolage Grotesque", sans-serif',
-                fontSize: '30px',
-                lineHeight: '1',
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: DOC_COLORS.ink,
-              }}
-            >
-              <span style={{ fontWeight: 500, color: DOC_COLORS.brand }}>krom</span>
-              ZURUS
-            </div>
-            <div
-              style={{
-                fontSize: '10px',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: DOC_COLORS.muted,
-                marginTop: '3px',
-                fontWeight: 600,
-              }}
-            >
-              Commercial Printing &amp; Graphic Design
-            </div>
-          </div>
         </div>
 
+        {/* Crisp scannable QR Code anchored top-right */}
         <div
           style={{
-            textAlign: 'right',
-            fontSize: '10px',
-            lineHeight: '1.5',
-            color: DOC_COLORS.inkSoft,
+            position: 'absolute',
+            top: '0px',
+            right: '0px',
+            width: '74px',
+            height: '74px',
+            backgroundColor: '#FFFFFF',
           }}
         >
-          <div>
-            <strong style={{ color: DOC_COLORS.ink }}>Website:</strong>{' '}
-            {branding.website}
-          </div>
-          <div>
-            <strong style={{ color: DOC_COLORS.ink }}>Tel:</strong> {branding.tel}
-          </div>
-          <div>
-            <strong style={{ color: DOC_COLORS.ink }}>e-mail:</strong>{' '}
-            {branding.email}
-          </div>
-          {jobNo ? (
-            <div
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt="Scan to visit kromZURUS website"
               style={{
-                marginTop: '2px',
-                fontFamily: '"IBM Plex Mono", monospace',
-                fontSize: '9.5px',
-                color: DOC_COLORS.brand,
-                fontWeight: 600,
+                width: '74px',
+                height: '74px',
+                display: 'block',
               }}
-            >
-              JOB NO.: {jobNo}
-            </div>
+            />
           ) : null}
         </div>
+      </div>
+
+      {/* Double-bordered contact line */}
+      <div
+        style={{
+          borderTop: `1.5px solid ${DOC_COLORS.black}`,
+          borderBottom: `1.5px solid ${DOC_COLORS.black}`,
+          padding: '5px 12px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '24px',
+          fontSize: '10.5px',
+          color: DOC_COLORS.black,
+          fontFamily: SANS_FONT,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <span>Website: {branding.website}</span>
+        <span>Tel: {branding.tel}</span>
+        <span>e-mail: {branding.email}</span>
       </div>
     </header>
   );
 }
 
-export function DocBanner({ title }: { title: string }) {
+/** Underlined serif meta & customer form rows matching the reference PDF */
+export function UnderlinedField({
+  label,
+  value,
+  labelWidth = '118px',
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  labelWidth?: string;
+  mono?: boolean;
+}) {
   return (
-    <div
-      style={{
-        backgroundColor: DOC_COLORS.brand,
-        color: DOC_COLORS.white,
-        textAlign: 'center',
-        padding: '7px 12px',
-        marginBottom: '12px',
-        letterSpacing: '0.2em',
-        fontFamily: '"Bricolage Grotesque", sans-serif',
-        fontSize: '15px',
-        fontWeight: 700,
-        borderTop: `1px solid ${DOC_COLORS.ink}`,
-        borderBottom: `1px solid ${DOC_COLORS.ink}`,
-      }}
-    >
-      {title}
+    <div style={{ display: 'flex', alignItems: 'baseline', width: '100%' }}>
+      <span
+        style={{
+          fontFamily: SERIF_FONT,
+          fontWeight: 700,
+          fontSize: '13px',
+          color: DOC_COLORS.black,
+          width: labelWidth,
+          flexShrink: 0,
+        }}
+      >
+        {label}
+      </span>
+      <span
+        style={{
+          flex: 1,
+          borderBottom: `1.3px solid ${DOC_COLORS.black}`,
+          paddingBottom: '2px',
+          paddingLeft: '4px',
+          minHeight: '19px',
+          fontSize: '12px',
+          color: DOC_COLORS.inkSoft,
+          fontFamily: mono ? MONO_FONT : SANS_FONT,
+          fontVariantNumeric: mono ? 'tabular-nums' : undefined,
+        }}
+      >
+        {value || ''}
+      </span>
     </div>
   );
 }
 
-export function DocNotesAndBanner({ includeEstimateDisclaimer = true }: { includeEstimateDisclaimer?: boolean }) {
-  const notes = includeEstimateDisclaimer ? FIXED_NOTES : FIXED_NOTES.slice(0, 2);
+/** Large bold uppercase document title with thick black underline underneath */
+export function DocSectionHeading({
+  title,
+  size = '26px',
+  marginBottom = '10px',
+  marginTop = '12px',
+}: {
+  title: string;
+  size?: string;
+  marginBottom?: string;
+  marginTop?: string;
+}) {
   return (
-    <footer style={{ marginTop: 'auto', paddingTop: '12px' }}>
-      <div
+    <div style={{ marginTop, marginBottom }}>
+      <span
         style={{
-          border: `1px solid ${DOC_COLORS.borderSoft}`,
-          backgroundColor: DOC_COLORS.surfaceAlt,
-          padding: '8px 11px',
-          marginBottom: '10px',
+          display: 'inline-block',
+          fontFamily: SANS_FONT,
+          fontSize: size,
+          fontWeight: 800,
+          letterSpacing: '0.01em',
+          color: DOC_COLORS.black,
+          borderBottom: `3px solid ${DOC_COLORS.black}`,
+          paddingBottom: '1px',
+          lineHeight: 1.05,
         }}
       >
-        <div
-          style={{
-            fontSize: '9px',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            color: DOC_COLORS.ink,
-            marginBottom: '4px',
-          }}
-        >
-          NOTE:
-        </div>
-        <ul
-          style={{
-            margin: 0,
-            paddingLeft: '14px',
-            fontSize: '8.75px',
-            lineHeight: '1.45',
-            color: DOC_COLORS.inkSoft,
-          }}
-        >
-          {notes.map((line, i) => (
-            <li key={i} style={{ marginBottom: i < notes.length - 1 ? '2px' : 0 }}>
-              {line}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div
-        style={{
-          backgroundColor: DOC_COLORS.ink,
-          color: DOC_COLORS.white,
-          textAlign: 'center',
-          padding: '8px 12px',
-          fontFamily: '"Bricolage Grotesque", sans-serif',
-          fontSize: '11px',
-          fontWeight: 700,
-          letterSpacing: '0.14em',
-        }}
-      >
-        THANK YOU FOR DOING BUSINESS WITH US
-      </div>
-    </footer>
+        {title}
+      </span>
+    </div>
   );
 }
 
-export const A4_SHEET_STYLE: React.CSSProperties = {
-  width: '794px',
-  minHeight: '1123px',
+/** Signature double-line open table header matching QUANTITY | DESCRIPTION | UNIT PRICE | AMOUNT */
+export const TABLE_HEADER_ROW_STYLE: React.CSSProperties = {
+  borderTop: `1.5px solid ${DOC_COLORS.black}`,
+  borderBottom: `1.5px solid ${DOC_COLORS.black}`,
   backgroundColor: '#FFFFFF',
-  color: '#17202A',
-  padding: '34px 38px 30px 38px',
-  boxSizing: 'border-box',
-  display: 'flex',
-  flexDirection: 'column',
-  fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+  color: DOC_COLORS.black,
 };
 
-export const MONO_STYLE: React.CSSProperties = {
-  fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-  fontVariantNumeric: 'tabular-nums',
-};
+/** Exact lavender NOTE + Comments block matching the reference PDF */
+export function DocNotesBlock({
+  customComments,
+  includeEstimateDisclaimer = true,
+}: {
+  customComments?: string;
+  includeEstimateDisclaimer?: boolean;
+}) {
+  return (
+    <div style={{ marginTop: '10px', marginBottom: '14px' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '94px 1fr',
+          columnGap: '16px',
+          rowGap: '7px',
+          alignItems: 'start',
+        }}
+      >
+        {/* Row 1: Lavender NOTE badge + payment policy */}
+        <div
+          style={{
+            backgroundColor: DOC_COLORS.lavender,
+            color: DOC_COLORS.black,
+            textAlign: 'center',
+            fontWeight: 700,
+            fontSize: '11.5px',
+            letterSpacing: '0.04em',
+            padding: '4px 8px',
+            fontFamily: SANS_FONT,
+          }}
+        >
+          NOTE
+        </div>
+        <div
+          style={{
+            fontSize: '11px',
+            lineHeight: '1.4',
+            color: DOC_COLORS.black,
+          }}
+        >
+          <div style={{ marginBottom: '5px' }}>All prices are quoted in Ghana Cedis.</div>
+          <div>
+            By our payment policy, you are to pay at least 70% of the price quoted
+            <br />
+            before commencement of the order and the remaining on delivery. Thank You.
+          </div>
+        </div>
+
+        {/* Row 2: Comments label + Estimate disclaimer + optional custom comments */}
+        {(includeEstimateDisclaimer || (customComments && customComments.trim().length > 0)) && (
+          <>
+            <div
+              style={{
+                fontSize: '11.5px',
+                fontWeight: 700,
+                color: DOC_COLORS.black,
+                textAlign: 'center',
+                paddingTop: '2px',
+              }}
+            >
+              Comments
+            </div>
+            <div
+              style={{
+                fontSize: '10.5px',
+                lineHeight: '1.4',
+                color: DOC_COLORS.black,
+              }}
+            >
+              {includeEstimateDisclaimer && (
+                <div style={{ fontStyle: 'italic' }}>
+                  All Estimates are subject to change in respect of actual production. The actual cost
+                  can only be determined during actual production although the price may stay the same.
+                  This remains as an ESTIMATE
+                </div>
+              )}
+              {customComments && customComments.trim().length > 0 && (
+                <div
+                  style={{
+                    marginTop: includeEstimateDisclaimer ? '5px' : 0,
+                    color: DOC_COLORS.inkSoft,
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {customComments}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Exact full-width soft lavender footer banner */
+export function DocFooterBanner() {
+  return (
+    <div
+      style={{
+        backgroundColor: DOC_COLORS.lavender,
+        color: DOC_COLORS.black,
+        textAlign: 'center',
+        padding: '6px 12px',
+        fontFamily: SANS_FONT,
+        fontSize: '12px',
+        fontWeight: 800,
+        letterSpacing: '0.03em',
+      }}
+    >
+      THANK YOU FOR DOING BUSINESS WITH US
+    </div>
+  );
+}
