@@ -196,7 +196,9 @@ export function ReceiptEditor({
               Authorized Signature
             </div>
             <div className="text-[11px] text-[#64748B]">
-              {hasSignature ? 'Custom signature attached to receipt' : 'No signature attached yet'}
+              {hasSignature
+                ? 'Manager signature is automatically applied to documents'
+                : 'No signature attached yet'}
             </div>
           </div>
           <button

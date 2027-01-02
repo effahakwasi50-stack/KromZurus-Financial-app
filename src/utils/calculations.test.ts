@@ -39,18 +39,60 @@ test('calcCostingRow handles normal quantities and zero copies without NaN', () 
   });
 });
 
-test('calcEstimateTotals computes section subtotals, total, and unit cost accurately', () => {
+test('createDefaultEstimateSections starts clean with empty rows under every section', () => {
   const sections = createDefaultEstimateSections();
+  assert.equal(sections.length, 5);
+  for (const sec of sections) {
+    assert.equal(sec.rows.length, 0);
+  }
+});
+
+test('calcEstimateTotals computes section subtotals, total, and unit cost accurately', () => {
+  const sections = [
+    {
+      id: 'DESIGN' as const,
+      title: 'DESIGN',
+      rows: [
+        { id: 'd1', description: 'Designing (per Page)', qty: 2, unitPrice: 20 },
+        { id: 'd2', description: 'Proofs (Colour)', qty: 2, unitPrice: 5 },
+      ],
+    },
+    {
+      id: 'PLATES' as const,
+      title: 'PLATES',
+      rows: [{ id: 'p1', description: 'Kord', qty: 4, unitPrice: 7.5 }],
+    },
+    {
+      id: 'PAPER' as const,
+      title: 'PAPER',
+      rows: [
+        { id: 'pa1', description: 'ArtPaper', qty: 250, unitPrice: 0.5 },
+        { id: 'pa2', description: 'Overs', qty: 25, unitPrice: 0.5 },
+      ],
+    },
+    {
+      id: 'PRESS' as const,
+      title: 'PRESS',
+      rows: [
+        { id: 'pr1', description: 'Make Ready', qty: 4, unitPrice: 10 },
+        { id: 'pr2', description: 'Impression', qty: 2000, unitPrice: 0.01 },
+      ],
+    },
+    {
+      id: 'FINISHING' as const,
+      title: 'FINISHING',
+      rows: [
+        { id: 'f1', description: 'Folding', qty: 500, unitPrice: 0.05 },
+        { id: 'f2', description: 'Cutting', qty: 1, unitPrice: 4 },
+        { id: 'f3', description: 'Trimming', qty: 500, unitPrice: 0.05 },
+      ],
+    },
+  ];
   const result = calcEstimateTotals(sections, 500);
-  // DESIGN: 2*20 + 2*5 = 50
   assert.equal(result.sectionTotals.DESIGN.amount, 50);
-  // PLATES: 4*7.5 = 30
   assert.equal(result.sectionTotals.PLATES.amount, 30);
-  // PAPER: 250*0.5 + 25*0.5 = 137.5
   assert.equal(result.sectionTotals.PAPER.amount, 137.5);
-  // PRESS: 4*10 + 2000*0.01 = 60
   assert.equal(result.sectionTotals.PRESS.amount, 60);
-  // FINISHING: 500*0.05 + 1*4 + 500*0.05 = 54
   assert.equal(result.sectionTotals.FINISHING.amount, 54);
   assert.equal(result.totalAmount, 331.5);
   assert.ok(Math.abs(result.unitCost - 0.663) < 1e-6);

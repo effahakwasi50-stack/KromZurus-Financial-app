@@ -261,7 +261,7 @@ export function BrandSettingsModal({
                   <img
                     src={branding.signatureDataUrl}
                     alt="Saved authorized signature"
-                    className="h-9 max-w-[160px] object-contain"
+                    className="h-9 max-w-[160px] object-contain mix-blend-multiply"
                     referrerPolicy="no-referrer"
                   />
                 </div>

@@ -18,6 +18,7 @@ import {
   DocNotesBlock,
   DocSectionHeading,
   MONO_STYLE,
+  ManagerSignatureStamp,
   SERIF_FONT,
   TABLE_HEADER_ROW_STYLE,
   UnderlinedField,
@@ -156,8 +157,8 @@ export function InvoicePreview({ state }: { state: AppState }) {
     invoice.otherItems
   );
 
-  const mainRowCount = Math.max(invoice.mainItems.length, 3);
-  const otherRowCount = Math.max(invoice.otherItems.length, 4);
+  const mainRowCount = Math.max(invoice.mainItems.length, 2);
+  const otherRowCount = Math.max(invoice.otherItems.length, 2);
 
   return (
     <article data-pdf-sheet="true" style={A4_SHEET_STYLE}>
@@ -379,14 +380,14 @@ export function InvoicePreview({ state }: { state: AppState }) {
         </tbody>
       </table>
 
-      {/* Double-ruled GRAND TOTAL bar + Lavender footer */}
-      <div style={{ marginTop: '18px' }}>
+      {/* Double-ruled GRAND TOTAL bar + Signature + Lavender footer */}
+      <div style={{ marginTop: '10px' }}>
         <div
           style={{
             borderTop: `1.8px solid ${DOC_COLORS.black}`,
             borderBottom: `1.3px solid ${DOC_COLORS.black}`,
-            padding: '6px 8px',
-            marginBottom: '16px',
+            padding: '5px 8px',
+            marginBottom: '6px',
             display: 'grid',
             gridTemplateColumns: '32% 1fr 160px',
             alignItems: 'center',
@@ -415,6 +416,11 @@ export function InvoicePreview({ state }: { state: AppState }) {
             {formatGhc(totals.grandTotal)}
           </span>
         </div>
+
+        <ManagerSignatureStamp
+          signatureDataUrl={branding.signatureDataUrl}
+          compact={true}
+        />
 
         <DocFooterBanner />
       </div>
@@ -609,7 +615,11 @@ export function EstimatePreview({
       </div>
 
       <div style={{ marginTop: 'auto' }}>
-        <DocNotesBlock customComments={estimateComments} includeEstimateDisclaimer={true} />
+        <ManagerSignatureStamp
+          signatureDataUrl={branding.signatureDataUrl}
+          compact={true}
+        />
+        <DocNotesBlock customComments={estimateComments} />
         <DocFooterBanner />
       </div>
     </article>
@@ -757,7 +767,11 @@ export function BookQuotationPreview({ state }: { state: AppState }) {
       </div>
 
       <div style={{ marginTop: 'auto' }}>
-        <DocNotesBlock customComments={book.comments} includeEstimateDisclaimer={true} />
+        <ManagerSignatureStamp
+          signatureDataUrl={branding.signatureDataUrl}
+          compact={true}
+        />
+        <DocNotesBlock customComments={book.comments} />
         <DocFooterBanner />
       </div>
     </article>
@@ -967,52 +981,18 @@ export function ReceiptPreview({ state }: { state: AppState }) {
         </div>
       </div>
 
-      {/* Signatures */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '56px',
-          marginTop: 'auto',
-          marginBottom: '26px',
-        }}
-      >
-        <div>
-          <div style={{ height: '62px' }} />
-          <div style={{ borderTop: `1.3px solid ${DOC_COLORS.black}`, paddingTop: '5px' }}>
-            <div style={{ fontFamily: SERIF_FONT, fontWeight: 700, fontSize: '11.5px', color: DOC_COLORS.black }}>
-              Customer Signature
-            </div>
-            <div style={{ fontSize: '10px', color: DOC_COLORS.muted, marginTop: '1px' }}>
-              {customer.name || 'Client Representative'}
-            </div>
-          </div>
-        </div>
+      {/* Authorized Manager Signature (Customer Signature removed) */}
+      <div style={{ marginTop: 'auto' }}>
+        <ManagerSignatureStamp
+          signatureDataUrl={branding.signatureDataUrl}
+          label="Manager / Authorized Signature"
+          sublabel={receipt.receivedBy || 'For: kromZURUS'}
+          compact={false}
+        />
 
-        <div>
-          <div style={{ height: '62px', display: 'flex', alignItems: 'flex-end', paddingBottom: '4px' }}>
-            {branding.signatureDataUrl ? (
-              <img
-                src={branding.signatureDataUrl}
-                alt="Authorized signature"
-                referrerPolicy="no-referrer"
-                style={{ maxHeight: '56px', maxWidth: '190px', objectFit: 'contain' }}
-              />
-            ) : null}
-          </div>
-          <div style={{ borderTop: `1.3px solid ${DOC_COLORS.black}`, paddingTop: '5px' }}>
-            <div style={{ fontFamily: SERIF_FONT, fontWeight: 700, fontSize: '11.5px', color: DOC_COLORS.black }}>
-              Manager / Authorized Signature
-            </div>
-            <div style={{ fontSize: '10px', color: DOC_COLORS.muted, marginTop: '1px' }}>
-              {receipt.receivedBy || 'For: kromZURUS'}
-            </div>
-          </div>
-        </div>
+        <DocNotesBlock includeEstimateDisclaimer={false} />
+        <DocFooterBanner />
       </div>
-
-      <DocNotesBlock includeEstimateDisclaimer={false} />
-      <DocFooterBanner />
     </article>
   );
 }

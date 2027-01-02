@@ -36,7 +36,7 @@ import { BookQuotationEditor } from './components/BookQuotationEditor';
 import { ReceiptEditor } from './components/ReceiptEditor';
 import { PreviewPane } from './components/preview/PreviewPane';
 
-const STORAGE_KEY = 'kromzurus_billing_suite_v1';
+const STORAGE_KEY = 'kromzurus_billing_suite_v2';
 
 function loadInitialState(): AppState {
   try {
@@ -163,7 +163,7 @@ export default function App() {
                 ...sec.rows,
                 {
                   id: makeId(sectionId.toLowerCase()),
-                  description: `Custom ${sectionId} item`,
+                  description: '',
                   qty: 1,
                   unitPrice: 0,
                 },

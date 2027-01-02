@@ -171,7 +171,7 @@ export function DocHeader({
   const qrDataUrl = useWebsiteQr(branding.website);
 
   return (
-    <header style={{ marginBottom: '22px' }}>
+    <header style={{ marginBottom: '14px' }}>
       {/* Centered Wordmark + Top-Right QR Code */}
       <div
         style={{
@@ -350,18 +350,20 @@ export function DocNotesBlock({
   customComments?: string;
   includeEstimateDisclaimer?: boolean;
 }) {
+  const hasCustomComments = Boolean(customComments && customComments.trim().length > 0);
+  const showCommentsRow = includeEstimateDisclaimer || hasCustomComments;
   return (
-    <div style={{ marginTop: '10px', marginBottom: '14px' }}>
+    <div style={{ marginTop: '10px', marginBottom: '10px' }}>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: '94px 1fr',
           columnGap: '16px',
-          rowGap: '7px',
+          rowGap: '6px',
           alignItems: 'start',
         }}
       >
-        {/* Row 1: Lavender NOTE badge + payment policy */}
+        {/* Row 1: Lavender NOTE badge + payment/no-refund policy */}
         <div
           style={{
             backgroundColor: DOC_COLORS.lavender,
@@ -383,16 +385,15 @@ export function DocNotesBlock({
             color: DOC_COLORS.black,
           }}
         >
-          <div style={{ marginBottom: '5px' }}>All prices are quoted in Ghana Cedis.</div>
+          <div style={{ marginBottom: '4px' }}>All prices are quoted in Ghana Cedis.</div>
           <div>
-            By our payment policy, you are to pay at least 70% of the price quoted
-            <br />
-            before commencement of the order and the remaining on delivery. Thank You.
+            Once estimate is ordered and 70% of payment is made, there will be no refund of said
+            payment once production begins.
           </div>
         </div>
 
-        {/* Row 2: Comments label + Estimate disclaimer + optional custom comments */}
-        {(includeEstimateDisclaimer || (customComments && customComments.trim().length > 0)) && (
+        {/* Row 2: Comments label + restored sentence + custom comments */}
+        {showCommentsRow && (
           <>
             <div
               style={{
@@ -410,19 +411,19 @@ export function DocNotesBlock({
                 fontSize: '10.5px',
                 lineHeight: '1.4',
                 color: DOC_COLORS.black,
+                paddingTop: '2px',
               }}
             >
               {includeEstimateDisclaimer && (
                 <div style={{ fontStyle: 'italic' }}>
-                  All Estimates are subject to change in respect of actual production. The actual cost
-                  can only be determined during actual production although the price may stay the same.
-                  This remains as an ESTIMATE
+                  The actual cost can only be determined during actual production although the price
+                  may stay the same. This remains as an ESTIMATE
                 </div>
               )}
-              {customComments && customComments.trim().length > 0 && (
+              {hasCustomComments && (
                 <div
                   style={{
-                    marginTop: includeEstimateDisclaimer ? '5px' : 0,
+                    marginTop: includeEstimateDisclaimer ? '4px' : 0,
                     color: DOC_COLORS.inkSoft,
                     whiteSpace: 'pre-wrap',
                   }}
@@ -433,6 +434,73 @@ export function DocNotesBlock({
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Reusable Manager / Authorized Signature stamp using the default or uploaded signature */
+export function ManagerSignatureStamp({
+  signatureDataUrl,
+  label = 'Manager / Authorized Signature',
+  sublabel = 'For: kromZURUS',
+  compact = false,
+}: {
+  signatureDataUrl: string | null;
+  label?: string;
+  sublabel?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'flex-end',
+        marginTop: compact ? '10px' : '18px',
+        marginBottom: compact ? '6px' : '18px',
+      }}
+    >
+      <div style={{ width: compact ? '210px' : '250px' }}>
+        <div
+          style={{
+            height: compact ? '44px' : '58px',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'flex-start',
+            paddingBottom: '2px',
+          }}
+        >
+          {signatureDataUrl ? (
+            <img
+              src={signatureDataUrl}
+              alt="Manager authorized signature"
+              referrerPolicy="no-referrer"
+              style={{
+                maxHeight: compact ? '42px' : '56px',
+                maxWidth: compact ? '180px' : '220px',
+                objectFit: 'contain',
+                mixBlendMode: 'multiply',
+              }}
+            />
+          ) : null}
+        </div>
+        <div style={{ borderTop: `1.3px solid ${DOC_COLORS.black}`, paddingTop: '4px' }}>
+          <div
+            style={{
+              fontFamily: SERIF_FONT,
+              fontWeight: 700,
+              fontSize: compact ? '10px' : '11.5px',
+              color: DOC_COLORS.black,
+            }}
+          >
+            {label}
+          </div>
+          {sublabel ? (
+            <div style={{ fontSize: compact ? '9px' : '10px', color: DOC_COLORS.muted, marginTop: '1px' }}>
+              {sublabel}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ export function SectionAccordion({
         </button>
         {rightSlot}
       </div>
-      {open && <div className="px-4 pb-4 pt-1">{children}</div>}
+      {open && Boolean(children) && <div className="px-4 pb-4 pt-1">{children}</div>}
     </section>
   );
 }
